@@ -36,19 +36,23 @@ public class AppointmentService {
         ZoneId zoneId = ZoneId.of("UTC");
         ZonedDateTime start = request.slotDate().atTime(request.startTime()).atZone(zoneId);
         ZonedDateTime end = request.slotDate().atTime(request.endTime()).atZone(zoneId);
+
         if (!end.isAfter(start)) {
             throw new IllegalArgumentException("Slot end time must be strictly after start time.");
+        }
+
+        if (start.isBefore(ZonedDateTime.now(ZoneId.of("UTC")))) {
+            throw new IllegalArgumentException("Cannot create a schedule slot in the past.");
         }
 
         Doctor doctor = doctorRepository.findById(request.doctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with ID: " + request.doctorId()));
 
-        boolean hasOverlap = slotRepository.existsOverlappingSlot(
-                request.doctorId(),
-                start,
-                end
-        );
+        if (!doctor.isActive()) {
+            throw new IllegalStateException("Cannot create slots for an inactive doctor.");
+        }
 
+        boolean hasOverlap = slotRepository.existsOverlappingSlot(request.doctorId(), start, end);
         if (hasOverlap) {
             throw new SlotUnavailableException("Doctor already has an overlapping slot in this time range.");
         }
@@ -68,8 +72,14 @@ public class AppointmentService {
         AppointmentSlot slot = slotRepository.findById(slotId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment slot not found with ID: " + slotId));
 
+        // Defense 1: Slot Status
         if (slot.getStatus() != SlotStatus.AVAILABLE) {
             throw new SlotUnavailableException("Slot is no longer available. Current status: " + slot.getStatus());
+        }
+
+        // Defense 2: Prevent booking slots that have already passed in real-world time
+        if (slot.getStartTime().isBefore(ZonedDateTime.now(ZoneId.of("UTC")))) {
+            throw new IllegalArgumentException("Cannot book a slot whose start time has already elapsed.");
         }
 
         Patient patient = patientRepository.findById(patientId)
@@ -89,7 +99,6 @@ public class AppointmentService {
         Appointment savedAppointment = appointmentRepository.save(appointment);
         log.info("Appointment created with reference: {}", savedAppointment.getBookingReference());
 
-        // Publish domain event for asynchronous background processing
         AppointmentBookedEvent event = new AppointmentBookedEvent(
                 savedAppointment.getBookingReference(),
                 patient.getUser().getEmail(),
@@ -102,5 +111,18 @@ public class AppointmentService {
         eventPublisher.publishEvent(event);
 
         return AppointmentResponse.fromEntity(savedAppointment);
+    }
+
+    @Transactional
+    public void deleteSlotByAdmin(Long slotId) {
+        AppointmentSlot slot = slotRepository.findById(slotId)
+                .orElseThrow(() -> new ResourceNotFoundException("Slot not found with ID: " + slotId));
+
+        if (slot.getStatus() == SlotStatus.BOOKED) {
+            throw new IllegalStateException("Cannot delete a booked slot directly. The appointment must be cancelled first.");
+        }
+
+        slotRepository.delete(slot);
+        log.info("Admin deleted slot ID: {}", slotId);
     }
 }

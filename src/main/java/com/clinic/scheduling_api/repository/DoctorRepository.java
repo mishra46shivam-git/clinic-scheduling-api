@@ -4,15 +4,20 @@ import com.clinic.scheduling_api.entity.Doctor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
 
-    @Query("SELECT d FROM Doctor d JOIN FETCH d.user WHERE d.id = :id")
-    Optional<Doctor> findByIdWithUser(@Param("id") Long id);
+    @Query("SELECT d FROM Doctor d JOIN FETCH d.user WHERE LOWER(d.specialization) = LOWER(:specialization) AND d.isActive = true")
+    List<Doctor> findBySpecializationIgnoreCase(@Param("specialization") String specialization);
 
-    boolean existsByLicenseNumber(String licenseNumber);
+    @Query("SELECT d FROM Doctor d JOIN FETCH d.user WHERE d.isActive = true")
+    List<Doctor> findAllActiveWithUser();
+
+    @Query("SELECT d FROM Doctor d JOIN FETCH d.user")
+    List<Doctor> findAllWithUser();
+
+    Optional<Doctor> findByUserEmail(String email);
 }
