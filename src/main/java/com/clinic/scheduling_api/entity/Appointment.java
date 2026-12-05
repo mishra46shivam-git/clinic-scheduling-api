@@ -2,18 +2,21 @@ package com.clinic.scheduling_api.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.time.Instant;
 
 @Entity
-@Table(name = "appointments")
+@Table(
+        name = "appointments",
+        indexes = {
+                @Index(name = "idx_appointment_patient_created", columnList = "patient_id, created_at"),
+                @Index(name = "idx_appointment_booking_ref", columnList = "booking_reference")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Appointment {
+public class Appointment extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,8 +40,4 @@ public class Appointment {
 
     @Column(name = "reason_for_visit", columnDefinition = "TEXT")
     private String reasonForVisit;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
 }

@@ -10,6 +10,10 @@ import java.time.ZonedDateTime;
         name = "appointment_slots",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uq_doctor_slot", columnNames = {"doctor_id", "start_time"})
+        },
+        indexes = {
+                @Index(name = "idx_slot_doctor_status_time", columnList = "doctor_id, status, start_time, end_time"),
+                @Index(name = "idx_slot_doctor_overlap", columnList = "doctor_id, start_time, end_time")
         }
 )
 @Getter
@@ -34,11 +38,11 @@ public class AppointmentSlot {
     private ZonedDateTime endTime;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 20)
     @Builder.Default
     private SlotStatus status = SlotStatus.AVAILABLE;
 
     @Version
-    @Column(nullable = false)
+    @Column(name = "version", nullable = false)
     private Long version;
 }
