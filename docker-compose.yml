@@ -1,0 +1,46 @@
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: clinic-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: clinic_db
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clinic-network
+
+  scheduling-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinic-scheduling-api
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/clinic_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MAIL_USERNAME: ${MAIL_USERNAME:-noreply.clinicapi@gmail.com}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-dummyPassword}
+    networks:
+      - clinic-network
+
+volumes:
+  mysql_data:
+
+networks:
+  clinic-network:
+    driver: bridge

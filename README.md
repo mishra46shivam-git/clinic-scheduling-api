@@ -1,114 +1,52 @@
-# 🏥 Clinical Scheduling REST API
+# MedCore Health — Clinical Scheduling & Appointment REST API
 
-A high-concurrency clinical appointment scheduling engine built with **Spring Boot 3**, **Hibernate / JPA**, and **MySQL**. Engineered to prevent double-booking anomalies using database-level optimistic concurrency control, normalize temporal data boundaries across time zones, and provide self-documenting OpenAPI specifications.
-
----
-
-## 🚀 Key Architectural Highlights
-
-* **Double-Booking Prevention via Optimistic Concurrency Control**: Uses JPA `@Version` on `AppointmentSlot` entities. Prevents race conditions during simultaneous slot bookings without expensive, deadlock-prone pessimistic table locks.
-* **Temporal Normalization**: Decouples API input DTOs into human-readable `LocalDate` and `LocalTime`, assembling them into strict UTC `ZonedDateTime` at domain boundaries to prevent cross-timezone skew.
-* **Automated Multi-Threaded Stress Testing**: Built-in JUnit 5 integration suite utilizing `ExecutorService` and `CountDownLatch` to simulate synchronized race conditions and assert slot integrity under concurrent load.
-* **Defensive Domain Queries**: JPQL overlap validation queries guard against overlapping doctor availability before slot persistence.
-* **OpenAPI 3 / Swagger Documentation**: Centralized contract schemas with contextual HTTP response definitions (`200 OK`, `201 Created`, `400 Bad Request`, `404 Not Found`, `409 Conflict`).
+An enterprise-grade, full-stack healthcare scheduling platform built with **Java 21**, **Spring Boot 3**, **Spring Security 6 (JWT)**, **Hibernate/JPA**, **MySQL 8**, and **Docker**. Designed to eliminate double-booking race conditions, decouple asynchronous notifications, and provide a responsive Practo/Apollo-inspired clinical portal.
 
 ---
 
-## 🛠️ Tech Stack
+## Core Architectural Highlights
 
-* **Language**: Java 17+ / Java 21
-* **Framework**: Spring Boot 3
-* **Persistence**: Spring Data JPA / Hibernate
-* **Database**: MySQL 8.0
-* **API Documentation**: SpringDoc OpenAPI / Swagger UI
-* **Testing**: JUnit 5, AssertJ, Java Concurrency Utilities (`CountDownLatch`, `ExecutorService`)
-* **Build Tool**: Maven
-
----
-
-## ⚡ Concurrency Model & Validation
-
-When $N$ patients attempt to reserve the same appointment slot simultaneously:
-
-[ Thread 1 ] ──┐
-[ Thread 2 ] ──┼──> [ POST /api/v1/appointments ] ──> [ Optimistic Lock Check (@Version) ]
-[ Thread N ] ──┘                                            │
-├─► Winner (Version N -> N+1): 201 Created
-└─► Losers (Stale Version):    409 Conflict
-
-
-The test `AppointmentBookingConcurrencyTest` verifies this behavior programmatically:
-1. Spawns 5 threads synchronized via `readyLatch`.
-2. Trips `startLatch` to execute booking requests at the same instant.
-3. Asserts that `successfulBookings == 1`, `failedBookings == 4`, and slot status transitions to `BOOKED`.
+* **Concurrency & Double-Booking Prevention:** Uses JPA Optimistic Concurrency Control (`@Version`) on `AppointmentSlot` entities so simultaneous booking requests for the same slot resolve cleanly with `409 Conflict`, verified via multi-threaded `ExecutorService` + `CountDownLatch` integration tests.
+* **Stateless JWT Security & RBAC:** Secures endpoints via Spring Security 6 (`OncePerRequestFilter`), BCrypt password hashing, and Role-Based Access Control (`ROLE_PATIENT`, `ROLE_DOCTOR`, `ROLE_ADMIN`), deriving user identity directly from `SecurityContextHolder`.
+* **Event-Driven Asynchronous Notifications:** Decouples transactional SMTP email confirmations and 6-digit password reset OTPs from database commit latency using `ApplicationEventPublisher`, `@TransactionalEventListener(phase = AFTER_COMMIT)`, and a custom `@Async` thread pool.
+* **Database Optimization & HIPAA-Aligned Auditing:** Eliminates $N+1$ query bottlenecks via JPQL `JOIN FETCH` projections, accelerates range lookups with composite B-Tree indexes, supports Spring Data `Pageable` pagination, and tracks record mutations automatically via `SpringSecurityAuditorAware` (`@CreatedBy`, `@LastModifiedBy`).
+* **Embedded Full-Stack Clinical Portal:** Ships with a self-contained web UI (`src/main/resources/static/index.html`) supporting specialist discovery, live slot reservations, patient appointment history/cancellation, OTP password recovery, and an Admin operations console.
+* **Production Containerization & Observability:** Includes a multi-stage Eclipse Temurin Java 21 Alpine `Dockerfile` (non-root user), `docker-compose.yml` orchestrating MySQL 8 and the API, Spring Boot Actuator health checks, and interactive OpenAPI/Swagger documentation.
 
 ---
 
-## 📖 API Endpoints
+## Tech Stack
 
-### 1. Slots (`/api/v1/slots`)
-* `POST /api/v1/slots` — Create an available slot for a doctor (validates against schedule overlap).
-* `GET /api/v1/slots` — Query available slots filtered by doctor and temporal range.
-
-### 2. Appointments (`/api/v1/appointments`)
-* `POST /api/v1/appointments` — Book an available slot (optimistic locking enforced).
-* `GET /api/v1/appointments/{id}` — Retrieve appointment record details.
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend** | Java 21, Spring Boot 3, Spring Web, Spring Data JPA, Hibernate |
+| **Security** | Spring Security 6, JJWT (JSON Web Tokens), BCrypt |
+| **Database** | MySQL 8.0, Composite Indexing, Optimistic Locking (`@Version`) |
+| **Async & Mail** | Spring Events, `@TransactionalEventListener`, `@Async`, JavaMailSender |
+| **Frontend Portal** | Embedded HTML5, CSS3, Vanilla JavaScript (`fetch` API) |
+| **DevOps & Docs** | Docker, Docker Compose, Spring Boot Actuator, OpenAPI 3 / Swagger UI |
 
 ---
 
-## 📑 Interactive API Documentation (Swagger / OpenAPI)
+## Quickstart (Docker Compose — Recommended)
 
-The application provides self-documenting, interactive OpenAPI 3 contracts using SpringDoc Swagger UI. Developers and API consumers can test live requests, review request/response schemas, and verify validation rules directly from the browser.
+Ensure **Docker Desktop** is running, then launch both MySQL 8 and the application with one command:
 
-### Accessing Swagger UI
-1. Run the Spring Boot application locally.
-2. Open your browser and navigate to:
-   http://localhost:8080/swagger-ui/index.html
-
-3. To view the raw OpenAPI 3.0 specification in JSON format:
-   http://localhost:8080/v3/api-docs
+```bash
+docker compose up --build -d
+docker compose downDB_USERNAME=root
 
 
-### Documented Schemas & Error Models
-* **Centralized Schemas**: Includes detailed request/response models for `AppointmentSlot`, `Appointment`, and `Doctor`.
-* **Standardized Status Codes**:
-* `200 OK` / `201 Created` — Successful slot retrieval and appointment booking.
-* `400 Bad Request` — Field validation failures (e.g., malformed ISO time formats).
-* `404 Not Found` — Requested entity (slot, doctor, or patient) does not exist.
-* `409 Conflict` — Race condition detected via optimistic locking (`@Version`) or slot overlap conflict.
+DB_USERNAME=root
+DB_PASSWORD=your_mysql_password
+MAIL_USERNAME=your_email@gmail.com
+MAIL_PASSWORD=your_16_char_app_password
 
-## 💻 Getting Started
-
-### Prerequisites
-* JDK 17+ or JDK 21 installed
-* MySQL running on `localhost:3306`
-
-### Configuration
-Update `src/main/resources/application.properties` with your database credentials or pass them via environment variables:
-```properties
-spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/clinic_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
-spring.datasource.username=${DB_USERNAME:root}
-spring.datasource.password=${DB_PASSWORD:your_password}
-spring.jpa.hibernate.ddl-auto=update
-Run the Application
-Bash
-# Clone the repository
-git clone https://github.com/mishra46shivam-git/clinic-scheduling-api.git
-cd clinic-scheduling-api
-
-# Run tests
-./mvnw clean test
-
-# Start the application
 ./mvnw spring-boot:run
-Once running, access the interactive Swagger documentation at:
 
-http://localhost:8080/swagger-ui/index.html
+Save `README.md` (`Ctrl + S`), then run your final push in the terminal:
 
----
-
-### How to paste it in IntelliJ:
-1. Double-click to open your **`README.md`** file in IntelliJ.
-2. Press **Ctrl + A** to select everything currently inside.
-3. Press **Ctrl + V** to replace it with the code block above.
-4. Press **Ctrl + S** to save.
+```powershell
+git add .
+git commit -m "feat(phase-5): complete Dockerization, Actuator health checks, clinical portal UI, OTP password recovery, and README"
+git push origin main

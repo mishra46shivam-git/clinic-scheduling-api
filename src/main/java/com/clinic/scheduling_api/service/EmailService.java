@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.format.DateTimeFormatter;
@@ -55,6 +56,38 @@ public class EmailService {
             log.info("Confirmation email dispatched to {}", event.patientEmail());
         } catch (Exception ex) {
             log.warn("SMTP server unreachable or dummy credentials used. Logging simulated notification:\n{}", messageContent);
+        }
+    }
+
+    @Async("notificationExecutor")
+    public void sendPasswordResetEmail(String toEmail, String firstName, String otpCode) {
+        String messageContent = String.format(
+                """
+                Hello %s,
+
+                We received a request to reset your MedCore Health portal password.
+
+                Your 6-digit verification code is: %s
+
+                This code expires in 15 minutes. If you did not request a password reset, please ignore this email.
+
+                Warm regards,
+                MedCore Health Security Team
+                """,
+                firstName,
+                otpCode
+        );
+
+        try {
+            SimpleMailMessage mail = new SimpleMailMessage();
+            mail.setTo(toEmail);
+            mail.setSubject("MedCore Health - Password Reset Code");
+            mail.setText(messageContent);
+
+            mailSender.send(mail);
+            log.info("Password reset OTP dispatched to {}", toEmail);
+        } catch (Exception ex) {
+            log.warn("SMTP server unreachable or dummy credentials used. Simulated Reset OTP for {}:\n{}", toEmail, messageContent);
         }
     }
 }

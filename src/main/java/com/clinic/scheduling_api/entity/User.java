@@ -44,6 +44,12 @@ public class User implements UserDetails {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "reset_token")
+    private String resetToken;
+
+    @Column(name = "reset_token_expiry")
+    private java.time.Instant resetTokenExpiry;
+
     // --- Spring Security UserDetails Methods ---
 
     @Override

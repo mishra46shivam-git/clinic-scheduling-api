@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedCore Health | Specialist Appointments & Clinical Portal</title>
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #f0fdfa;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #e11d48;
+            --warning: #d97706;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        /* Navbar */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            padding: 0 24px;
+            height: 66px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 1.2rem; }
+        .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0d9488, #059669); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+        .brand span { color: var(--primary); }
+        .badge-verified { font-size: 0.7rem; background: #ecfdf5; color: #047857; padding: 3px 8px; border-radius: 6px; border: 1px solid #a7f3d0; font-weight: 700; }
+        .nav-tabs { display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+        .nav-tab { border: none; background: transparent; padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s; }
+        .nav-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .link-docs { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+        .link-docs:hover { background: #f1f5f9; color: var(--primary); }
+
+        /* Buttons */
+        .btn { border: none; border-radius: 10px; padding: 9px 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-dark { background: #0f172a; color: #fff; }
+        .btn-dark:hover { background: #1e293b; }
+        .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-danger { background: #fff1f2; color: var(--danger); border: 1px solid #fecdd3; }
+        .btn-danger:hover { background: #ffe4e6; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Container */
+        .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px; }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #115e59 60%, #065f46 100%);
+            color: #fff;
+            border-radius: 20px;
+            padding: 36px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+        }
+        .hero-pill { display: inline-block; background: rgba(255,255,255,0.12); padding: 4px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; color: #99f6e4; margin-bottom: 12px; }
+        .hero h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .hero p { color: #cbd5e1; font-size: 0.95rem; margin-bottom: 22px; max-width: 650px; }
+        .search-bar { display: flex; gap: 10px; background: #fff; padding: 8px; border-radius: 14px; max-width: 720px; flex-wrap: wrap; }
+        .search-bar input { flex: 1; min-width: 220px; border: none; padding: 8px 12px; font-size: 0.9rem; outline: none; color: var(--text); }
+        .search-bar select { border: none; background: #f1f5f9; padding: 8px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; color: var(--text); outline: none; }
+
+        /* Pills */
+        .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 22px; }
+        .pill { border: 1px solid var(--border); background: #fff; color: var(--muted); padding: 8px 16px; border-radius: 99px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.15s; }
+        .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        /* Doctor Grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.03); transition: 0.2s; }
+        .card:hover { border-color: var(--primary); box-shadow: 0 8px 20px -6px rgba(13, 148, 136, 0.15); }
+        .doc-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+        .avatar { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #0d9488, #10b981); color: #fff; font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .doc-name { font-size: 1.05rem; font-weight: 800; color: var(--text); }
+        .doc-spec { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--primary-dark); background: var(--primary-light); padding: 2px 9px; border-radius: 6px; margin-top: 3px; }
+        .doc-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 18px; display: flex; flex-direction: column; gap: 5px; }
+        .doc-footer { border-top: 1px solid #f1f5f9; padding-top: 14px; display: flex; align-items: center; justify-content: space-between; }
+        .fee-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; display: block; }
+        .fee-val { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+
+        /* Pagination */
+        .pagination { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+        /* Modals */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .modal-backdrop.open { display: flex; }
+        .modal { background: var(--surface); border-radius: 20px; max-width: 520px; width: 100%; padding: 26px; box-shadow: 0 20px 35px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+        .close-btn { background: none; border: none; font-size: 1.4rem; color: var(--muted); cursor: pointer; line-height: 1; }
+
+        /* Slots Grid */
+        .slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-height: 230px; overflow-y: auto; margin-bottom: 18px; }
+        .slot-chip { border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 10px; text-align: left; cursor: pointer; transition: 0.15s; }
+        .slot-chip:hover { border-color: var(--primary); }
+        .slot-chip.selected { border: 2px solid var(--primary); background: var(--primary-light); }
+        .slot-date { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+        .slot-time { font-size: 0.85rem; color: var(--primary-dark); font-weight: 800; margin-top: 2px; }
+
+        /* Forms */
+        .form-group { margin-bottom: 12px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        label { display: block; font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+        input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], input[type="number"] {
+            width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 0.88rem; outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        /* Appointments & Admin Cards */
+        .appt-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+        .status-badge { font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+        .status-confirmed { background: #ecfdf5; color: #047857; }
+        .status-cancelled { background: #fff1f2; color: #be123c; }
+        .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 14px 20px; border-radius: 14px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 60; display: none; max-width: 400px; }
+        .toast.show { display: block; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <div style="display:flex; align-items:center; gap:20px;">
+        <a href="#" onclick="switchTab('doctors')" class="brand">
+            <div class="brand-icon">+</div>
+            <div>MedCore<span>Health</span></div>
+            <span class="badge-verified">Verified Care</span>
+        </a>
+
+        <div class="nav-tabs">
+            <button id="tabDoctors" class="nav-tab active" onclick="switchTab('doctors')">Find Doctors</button>
+            <button id="tabAppts" class="nav-tab hidden" onclick="switchTab('appointments')">My Appointments</button>
+            <button id="tabAdmin" class="nav-tab hidden" onclick="switchTab('admin')">Admin Console</button>
+        </div>
+    </div>
+
+    <div class="nav-right">
+        <a href="/swagger-ui/index.html" target="_blank" class="link-docs">Swagger API ↗</a>
+        <div id="authArea" style="display:flex; align-items:center; gap:8px;"></div>
+    </div>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<!-- VIEW 1: FIND DOCTORS -->
+<main id="doctorsView" class="container">
+    <div class="hero">
+        <span class="hero-pill">● Real-Time Slot Reservation & Instant Email Confirmation</span>
+        <h1>Consult Top Specialists Online or In-Clinic</h1>
+        <p>Search MCI-registered doctors across 5 clinical departments with zero double-booking guarantees.</p>
+        <div class="search-bar">
+            <input type="text" id="searchInput" oninput="renderFilteredDoctors()" placeholder="Search doctor by name or specialization (e.g., Sharma, Cardiology)...">
+            <select id="sortSelect" onchange="loadDoctors(0)">
+                <option value="consultationFee,asc">Fee: Low to High</option>
+                <option value="consultationFee,desc">Fee: High to Low</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="pills">
+        <button class="pill active" onclick="filterDept('', this)">All Specialists</button>
+        <button class="pill" onclick="filterDept('Cardiology', this)">Cardiology</button>
+        <button class="pill" onclick="filterDept('Orthopedics', this)">Orthopedics</button>
+        <button class="pill" onclick="filterDept('Neurology', this)">Neurology</button>
+        <button class="pill" onclick="filterDept('Dermatology', this)">Dermatology</button>
+        <button class="pill" onclick="filterDept('Pediatrics', this)">Pediatrics</button>
+    </div>
+
+    <div id="doctorsGrid" class="grid"></div>
+
+    <div class="pagination">
+        <span id="pageInfo">Loading specialists...</span>
+        <div style="display:flex; gap:8px;">
+            <button id="prevBtn" class="btn btn-outline" onclick="changePage(-1)">← Previous</button>
+            <button id="nextBtn" class="btn btn-outline" onclick="changePage(1)">Next →</button>
+        </div>
+    </div>
+</main>
+
+<!-- VIEW 2: MY APPOINTMENTS -->
+<section id="appointmentsView" class="container hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <div>
+            <h2 style="font-size:1.5rem; font-weight:800;">My Appointments</h2>
+            <p style="font-size:0.85rem; color:var(--muted);">View your booked consultations or cancel to release a slot.</p>
+        </div>
+        <button class="btn btn-primary" onclick="switchTab('doctors')">+ Book New Visit</button>
+    </div>
+    <div id="myAppointmentsList"></div>
+</section>
+
+<!-- VIEW 3: ADMIN CONSOLE -->
+<section id="adminView" class="container hidden">
+    <div style="margin-bottom:20px;">
+        <h2 style="font-size:1.5rem; font-weight:800;">Clinical Operations Console</h2>
+        <p style="font-size:0.85rem; color:var(--muted);">Publish doctor schedule slots and onboard new practitioners.</p>
+    </div>
+
+    <div class="admin-grid">
+        <div class="card">
+            <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:14px;">Publish Appointment Slot</h3>
+            <form onsubmit="createSlot(event)">
+                <div class="form-row">
+                    <div>
+                        <label>Doctor ID</label>
+                        <input type="number" id="slotDoctorId" value="1" min="1" required>
+                    </div>
+                    <div>
+                        <label>Date (UTC)</label>
+                        <input type="date" id="slotDate" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div>
+                        <label>Start Time (UTC)</label>
+                        <input type="time" id="slotStart" value="10:00" required>
+                    </div>
+                    <div>
+                        <label>End Time (UTC)</label>
+                        <input type="time" id="slotEnd" value="10:30" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Publish Available Slot</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:14px;">Onboard New Specialist</h3>
+            <form onsubmit="onboardDoctor(event)">
+                <div class="form-row">
+                    <input type="text" id="docFirst" placeholder="First Name (e.g., Dr. Neha)" required>
+                    <input type="text" id="docLast" placeholder="Last Name (e.g., Kulkarni)" required>
+                </div>
+                <div class="form-row">
+                    <input type="email" id="docEmail" placeholder="neha@clinic.com" required>
+                    <input type="password" id="docPass" value="DoctorPass123!" required>
+                </div>
+                <div class="form-row">
+                    <input type="text" id="docSpec" placeholder="Cardiology" required>
+                    <input type="text" id="docLic" placeholder="MCI-99812" required>
+                </div>
+                <div class="form-group">
+                    <input type="number" id="docFee" placeholder="Consultation Fee (e.g., 1200)" required>
+                </div>
+                <button type="submit" class="btn btn-dark" style="width:100%;">Register Specialist</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- BOOKING MODAL -->
+<div id="bookingModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <h3 id="modalDocName" style="font-size:1.25rem; font-weight:800;">Doctor Name</h3>
+                <span id="modalDocSpec" class="doc-spec">Specialization</span>
+            </div>
+            <button class="close-btn" onclick="closeBookingModal()">×</button>
+        </div>
+
+        <label style="margin-bottom:8px;">Select Available Time Slot (UTC)</label>
+        <div id="slotsContainer" class="slots-grid"></div>
+
+        <div id="bookingFormArea" class="hidden" style="border-top:1px solid var(--border); padding-top:14px;">
+            <div class="form-group">
+                <label>Reason for Consultation</label>
+                <input type="text" id="visitReason" placeholder="e.g., Routine checkup, follow-up consultation">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="confirmBooking()">Confirm Appointment & Send Email</button>
+        </div>
+    </div>
+</div>
+
+<!-- AUTH MODAL (Login / Register / Forgot Password / OTP Reset) -->
+<div id="authModal" class="modal-backdrop">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="authTitle" style="font-size:1.25rem; font-weight:800;">Welcome Back</h3>
+                <p id="authSubtitle" style="font-size:0.78rem; color:var(--muted);">Sign in with your email to manage appointments.</p>
+            </div>
+            <button class="close-btn" onclick="closeAuthModal()">×</button>
+        </div>
+
+        <form onsubmit="handleAuth(event)">
+            <!-- Registration Fields -->
+            <div id="registerFields" class="hidden">
+                <div class="form-row">
+                    <input type="text" id="firstName" placeholder="First Name">
+                    <input type="text" id="lastName" placeholder="Last Name">
+                </div>
+                <div class="form-row">
+                    <input type="text" id="phone" placeholder="+919876543210">
+                    <input type="date" id="dob" value="1999-05-15">
+                </div>
+            </div>
+
+            <!-- Email Field (Used across all 4 modes) -->
+            <div class="form-group">
+                <input type="email" id="authEmail" placeholder="Email address" required>
+            </div>
+
+            <!-- OTP Verification Field (Reset mode only) -->
+            <div id="otpFieldGroup" class="form-group hidden">
+                <input type="text" id="authOtp" maxlength="6" placeholder="Enter 6-digit OTP sent to your email" style="letter-spacing:0.2em; font-weight:800; text-align:center;">
+            </div>
+
+            <!-- Password Field (Hidden during 'forgot' OTP request step) -->
+            <div id="passwordFieldGroup" class="form-group">
+                <input type="password" id="authPassword" placeholder="Password (min 6 characters)">
+            </div>
+
+            <!-- Forgot Password Link (Visible in 'login' mode only) -->
+            <div id="forgotLinkRow" style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+                <a href="#" onclick="openAuthModal('forgot'); return false;" style="font-size:0.76rem; color:var(--primary-dark); font-weight:700; text-decoration:none;">
+                    Forgot password?
+                </a>
+            </div>
+
+            <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width:100%;">Continue</button>
+        </form>
+
+        <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.78rem;">
+            <a href="#" onclick="toggleAuthMode(); return false;" id="switchAuthText" style="color:var(--primary-dark); font-weight:700; text-decoration:none;">New patient? Create account</a>
+            <a href="#" onclick="fillAdminDemo(); return false;" style="color:var(--warning); font-weight:700; text-decoration:none;">Admin Demo Login</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPage = 0, totalPages = 1, currentDept = '', loadedDoctors = [], authMode = 'login', selectedSlotId = null;
+    document.getElementById('slotDate').value = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+
+    function showToast(msg, isError = false) {
+        const t = document.getElementById('toast');
+        t.style.background = isError ? '#9f1239' : '#0f172a';
+        t.textContent = (isError ? '⚠ ' : '✓ ') + msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 5000);
+    }
+
+    function parseJwt(token) {
+        try { return JSON.parse(atob(token.split('.')[1])); } catch (e) { return null; }
+    }
+
+    function getUserRole() {
+        const token = localStorage.getItem('jwt');
+        if (!token) return null;
+        const payload = parseJwt(token);
+        const raw = JSON.stringify(payload || {});
+        if (payload?.sub === 'admin@clinic.com' || raw.includes('ADMIN')) return 'ADMIN';
+        if (raw.includes('DOCTOR')) return 'DOCTOR';
+        return 'PATIENT';
+    }
+
+    function switchTab(tab) {
+        document.getElementById('doctorsView').classList.toggle('hidden', tab !== 'doctors');
+        document.getElementById('appointmentsView').classList.toggle('hidden', tab !== 'appointments');
+        document.getElementById('adminView').classList.toggle('hidden', tab !== 'admin');
+
+        document.getElementById('tabDoctors').classList.toggle('active', tab === 'doctors');
+        document.getElementById('tabAppts').classList.toggle('active', tab === 'appointments');
+        document.getElementById('tabAdmin').classList.toggle('active', tab === 'admin');
+
+        if (tab === 'appointments') loadMyAppointments();
+    }
+
+    function updateAuthUI() {
+        const token = localStorage.getItem('jwt');
+        const authArea = document.getElementById('authArea');
+        const tabAppts = document.getElementById('tabAppts');
+        const tabAdmin = document.getElementById('tabAdmin');
+
+        if (token) {
+            const payload = parseJwt(token);
+            const email = payload?.sub || 'User';
+            const role = getUserRole();
+            tabAppts.classList.toggle('hidden', role !== 'PATIENT');
+            tabAdmin.classList.toggle('hidden', role !== 'ADMIN');
+
+            authArea.innerHTML = `
+                    <span style="font-size:0.8rem; font-weight:700; color:#334155;">${email}</span>
+                    <button class="btn btn-danger" style="padding:6px 12px; font-size:0.78rem;" onclick="logout()">Logout</button>
+                `;
+        } else {
+            tabAppts.classList.add('hidden');
+            tabAdmin.classList.add('hidden');
+            switchTab('doctors');
+            authArea.innerHTML = `
+                    <button class="btn btn-outline" onclick="openAuthModal('login')">Log In</button>
+                    <button class="btn btn-primary" onclick="openAuthModal('register')">Patient Sign Up</button>
+                `;
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('jwt');
+        updateAuthUI();
+        showToast('Signed out successfully.');
+    }
+
+    async function loadDoctors(page = 0) {
+        currentPage = page;
+        const sort = document.getElementById('sortSelect').value;
+        let url = `/api/v1/doctors?page=${page}&size=6&sort=${sort}`;
+        if (currentDept) url += `&specialization=${encodeURIComponent(currentDept)}`;
+
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            totalPages = data.totalPages || 1;
+            loadedDoctors = data.content || [];
+
+            document.getElementById('pageInfo').textContent = `Page ${data.number + 1} of ${Math.max(1, data.totalPages)} • ${data.totalElements} verified specialists`;
+            document.getElementById('prevBtn').disabled = data.first;
+            document.getElementById('nextBtn').disabled = data.last;
+            renderFilteredDoctors();
+        } catch (err) {
+            showToast('Unable to reach backend API.', true);
+        }
+    }
+
+    function renderFilteredDoctors() {
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        const filtered = loadedDoctors.filter(d =>
+            (d.fullName || '').toLowerCase().includes(q) ||
+            (d.specialization || '').toLowerCase().includes(q)
+        );
+
+        const grid = document.getElementById('doctorsGrid');
+        if (filtered.length === 0) {
+            grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">No matching specialists found.</div>`;
+            return;
+        }
+
+        grid.innerHTML = filtered.map(doc => {
+            const name = doc.fullName || `Doctor #${doc.id}`;
+            const safeName = name.replace(/'/g, "\\'");
+            const initials = name.replace('Dr. ', '').split(' ').map(n => n[0]).join('').slice(0, 2);
+
+            return `
+                <div class="card">
+                    <div>
+                        <div class="doc-header">
+                            <div class="avatar">${initials}</div>
+                            <div>
+                                <div class="doc-name">${name}</div>
+                                <span class="doc-spec">${doc.specialization}</span>
+                            </div>
+                        </div>
+                        <div class="doc-meta">
+                            <div>✓ Reg No: <strong>${doc.licenseNumber}</strong></div>
+                            <div>● Next Available: <strong style="color:#047857;">Tomorrow • Instant Confirmation</strong></div>
+                        </div>
+                    </div>
+                    <div class="doc-footer">
+                        <div>
+                            <span class="fee-label">Consultation Fee</span>
+                            <span class="fee-val">₹${doc.consultationFee}</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="openBookingModal(${doc.id}, '${safeName}', '${doc.specialization}')">Book Clinic Visit</button>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function filterDept(dept, btn) {
+        currentDept = dept;
+        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        loadDoctors(0);
+    }
+
+    function changePage(delta) {
+        const next = currentPage + delta;
+        if (next >= 0 && next < totalPages) loadDoctors(next);
+    }
+
+    async function openBookingModal(doctorId, name, spec) {
+        selectedSlotId = null;
+        document.getElementById('modalDocName').textContent = name;
+        document.getElementById('modalDocSpec').textContent = spec;
+        document.getElementById('bookingFormArea').classList.add('hidden');
+        document.getElementById('bookingModal').classList.add('open');
+
+        const container = document.getElementById('slotsContainer');
+        container.innerHTML = `<p style="grid-column:1/-1; font-size:0.82rem; color:var(--muted); text-align:center; padding:16px;">Loading live schedule slots...</p>`;
+
+        const start = new Date().toISOString();
+        const end = new Date(Date.now() + 7 * 86400000).toISOString();
+
+        try {
+            const res = await fetch(`/api/v1/slots/available?doctorId=${doctorId}&start=${start}&end=${end}`);
+            const slots = await res.json();
+
+            if (!slots || slots.length === 0) {
+                container.innerHTML = `<p style="grid-column:1/-1; font-size:0.82rem; color:var(--muted); text-align:center; padding:16px;">All slots booked for this doctor.</p>`;
+                return;
+            }
+
+            container.innerHTML = slots.map(s => {
+                const dt = new Date(s.startTime);
+                const dateStr = dt.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+                const timeStr = dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+                return `
+                        <button type="button" class="slot-chip" onclick="selectSlot(${s.id}, this)">
+                            <div class="slot-date">${dateStr}</div>
+                            <div class="slot-time">${timeStr} UTC</div>
+                        </button>`;
+            }).join('');
+        } catch (err) {
+            container.innerHTML = `<p style="grid-column:1/-1; font-size:0.82rem; color:var(--danger); text-align:center;">Failed to load slots.</p>`;
+        }
+    }
+
+    function selectSlot(slotId, btn) {
+        selectedSlotId = slotId;
+        document.querySelectorAll('.slot-chip').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('bookingFormArea').classList.remove('hidden');
+    }
+
+    function closeBookingModal() { document.getElementById('bookingModal').classList.remove('open'); }
+
+    async function confirmBooking() {
+        const token = localStorage.getItem('jwt');
+        if (!token) {
+            closeBookingModal();
+            openAuthModal('register');
+            showToast('Create a patient account with your real email to book & receive confirmation.', true);
+            return;
+        }
+        if (getUserRole() !== 'PATIENT') {
+            showToast('Please sign in with a Patient account to book appointments.', true);
+            return;
+        }
+
+        const reason = document.getElementById('visitReason').value || 'Routine consultation';
+        try {
+            const res = await fetch('/api/v1/appointments/book', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ slotId: selectedSlotId, reasonForVisit: reason })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                closeBookingModal();
+                showToast(`Appointment Confirmed! Ref: ${data.bookingReference.slice(0, 8)}... Email dispatched.`);
+            } else {
+                showToast(data.message || data.error || 'Slot no longer available.', true);
+            }
+        } catch (err) {
+            showToast('Network error while booking slot.', true);
+        }
+    }
+
+    async function loadMyAppointments() {
+        const token = localStorage.getItem('jwt');
+        const list = document.getElementById('myAppointmentsList');
+        list.innerHTML = `<p style="font-size:0.85rem; color:var(--muted);">Loading your appointments...</p>`;
+
+        try {
+            const res = await fetch('/api/v1/appointments/my', { headers: { 'Authorization': `Bearer ${token}` } });
+            const appts = await res.json();
+
+            if (!appts || appts.length === 0) {
+                list.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">You have no booked appointments yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = appts.map(a => {
+                const isCancelled = a.status === 'CANCELLED';
+                const badge = isCancelled
+                    ? `<span class="status-badge status-cancelled">CANCELLED</span>`
+                    : `<span class="status-badge status-confirmed">CONFIRMED</span>`;
+                const startStr = a.startTime ? new Date(a.startTime).toUTCString() : 'Scheduled Slot';
+
+                return `
+                        <div class="appt-card">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                                    ${badge}
+                                    <span style="font-size:0.75rem; color:var(--muted); font-family:monospace;">Ref: ${a.bookingReference}</span>
+                                </div>
+                                <div style="font-size:1.05rem; font-weight:800;">${a.doctorName || 'Specialist Consultation'}</div>
+                                <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${startStr}</div>
+                                <div style="font-size:0.82rem; color:#334155; margin-top:4px;">Reason: <strong>${a.reasonForVisit || 'Consultation'}</strong></div>
+                            </div>
+                            ${!isCancelled ? `<button class="btn btn-danger" onclick="cancelAppointment('${a.bookingReference}')">Cancel & Release Slot</button>` : ''}
+                        </div>`;
+            }).join('');
+        } catch (err) {
+            list.innerHTML = `<p style="color:var(--danger);">Could not load appointments.</p>`;
+        }
+    }
+
+    async function cancelAppointment(ref) {
+        const token = localStorage.getItem('jwt');
+        const res = await fetch(`/api/v1/appointments/cancel/${ref}`, {
+            method: 'PATCH',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            showToast('Appointment cancelled and slot released back to AVAILABLE.');
+            loadMyAppointments();
+        } else {
+            showToast('Unable to cancel appointment.', true);
+        }
+    }
+
+    function openAuthModal(mode) {
+        authMode = mode;
+        const titleEl = document.getElementById('authTitle');
+        const subEl = document.getElementById('authSubtitle');
+        const regFields = document.getElementById('registerFields');
+        const otpGroup = document.getElementById('otpFieldGroup');
+        const passGroup = document.getElementById('passwordFieldGroup');
+        const passInput = document.getElementById('authPassword');
+        const otpInput = document.getElementById('authOtp');
+        const forgotRow = document.getElementById('forgotLinkRow');
+        const submitBtn = document.getElementById('authSubmitBtn');
+        const switchText = document.getElementById('switchAuthText');
+
+        // Reset visibility
+        regFields.classList.add('hidden');
+        otpGroup.classList.add('hidden');
+        passGroup.classList.remove('hidden');
+        forgotRow.classList.add('hidden');
+        passInput.required = false;
+        otpInput.required = false;
+
+        if (mode === 'login') {
+            titleEl.textContent = 'Welcome Back';
+            subEl.textContent = 'Sign in with your email to book or manage appointments.';
+            passInput.placeholder = 'Password';
+            passInput.required = true;
+            forgotRow.classList.remove('hidden');
+            submitBtn.textContent = 'Sign In';
+            switchText.textContent = 'New patient? Create account';
+        } else if (mode === 'register') {
+            titleEl.textContent = 'Create Patient Account';
+            subEl.textContent = 'Use your real email address to receive live confirmation emails.';
+            regFields.classList.remove('hidden');
+            passInput.placeholder = 'Create Password (min 6 characters)';
+            passInput.required = true;
+            submitBtn.textContent = 'Create Account';
+            switchText.textContent = 'Already have an account? Log in';
+        } else if (mode === 'forgot') {
+            titleEl.textContent = 'Reset Your Password';
+            subEl.textContent = 'Enter your registered email to receive a 6-digit verification code.';
+            passGroup.classList.add('hidden');
+            submitBtn.textContent = 'Send 6-Digit Reset Code';
+            switchText.textContent = '← Back to Log In';
+        } else if (mode === 'reset') {
+            titleEl.textContent = 'Verify OTP & New Password';
+            subEl.textContent = 'Check your email inbox for the 6-digit code (valid for 15 minutes).';
+            otpGroup.classList.remove('hidden');
+            otpInput.required = true;
+            passInput.placeholder = 'Enter New Password (min 6 characters)';
+            passInput.value = '';
+            passInput.required = true;
+            submitBtn.textContent = 'Update Password';
+            switchText.textContent = '← Back to Log In';
+        }
+
+        document.getElementById('authModal').classList.add('open');
+    }
+
+    function toggleAuthMode() {
+        if (authMode === 'login') openAuthModal('register');
+        else openAuthModal('login');
+    }
+
+    function closeAuthModal() { document.getElementById('authModal').classList.remove('open'); }
+
+    function fillAdminDemo() {
+        openAuthModal('login');
+        document.getElementById('authEmail').value = 'admin@clinic.com';
+        document.getElementById('authPassword').value = 'AdminSecure123!';
+    }
+
+    async function handleAuth(e) {
+        e.preventDefault();
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+
+        if (authMode === 'forgot') {
+            try {
+                const res = await fetch('/api/v1/auth/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message || '6-digit OTP sent to your email.');
+                    openAuthModal('reset');
+                } else {
+                    showToast(data.message || 'Unable to send reset code.', true);
+                }
+            } catch (err) {
+                showToast('Network error requesting password reset.', true);
+            }
+            return;
+        }
+
+        if (authMode === 'reset') {
+            const otp = document.getElementById('authOtp').value.trim();
+            try {
+                const res = await fetch('/api/v1/auth/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp, newPassword: password })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message || 'Password updated! Please log in.');
+                    document.getElementById('authOtp').value = '';
+                    document.getElementById('authPassword').value = '';
+                    openAuthModal('login');
+                } else {
+                    showToast(data.message || 'Invalid or expired OTP code.', true);
+                }
+            } catch (err) {
+                showToast('Network error resetting password.', true);
+            }
+            return;
+        }
+
+        const endpoint = authMode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
+        const body = authMode === 'login' ? { email, password } : {
+            firstName: document.getElementById('firstName').value,
+            lastName: document.getElementById('lastName').value,
+            email, password, role: 'ROLE_PATIENT',
+            phone: document.getElementById('phone').value,
+            dateOfBirth: document.getElementById('dob').value
+        };
+
+        try {
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok && data.token) {
+                localStorage.setItem('jwt', data.token);
+                closeAuthModal();
+                updateAuthUI();
+                showToast(`Signed in as ${email}`);
+            } else {
+                showToast(data.message || JSON.stringify(data), true);
+            }
+        } catch (err) {
+            showToast('Authentication failed.', true);
+        }
+    }
+
+    async function createSlot(e) {
+        e.preventDefault();
+        const token = localStorage.getItem('jwt');
+        const payload = {
+            doctorId: parseInt(document.getElementById('slotDoctorId').value),
+            slotDate: document.getElementById('slotDate').value,
+            startTime: document.getElementById('slotStart').value + ':00',
+            endTime: document.getElementById('slotEnd').value + ':00'
+        };
+        const res = await fetch('/api/v1/slots', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) showToast(`Published Slot #${data.id} for Doctor #${payload.doctorId}!`);
+        else showToast(data.message || 'Could not publish slot.', true);
+    }
+
+    async function onboardDoctor(e) {
+        e.preventDefault();
+        const token = localStorage.getItem('jwt');
+        const payload = {
+            firstName: document.getElementById('docFirst').value,
+            lastName: document.getElementById('docLast').value,
+            email: document.getElementById('docEmail').value,
+            password: document.getElementById('docPass').value,
+            specialization: document.getElementById('docSpec').value,
+            licenseNumber: document.getElementById('docLic').value,
+            consultationFee: parseFloat(document.getElementById('docFee').value)
+        };
+        const res = await fetch('/api/v1/admin/doctors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            showToast(`Onboarded ${payload.firstName} ${payload.lastName}!`);
+            loadDoctors(0);
+        } else {
+            showToast('Failed to onboard doctor.', true);
+        }
+    }
+
+    updateAuthUI();
+    loadDoctors(0);
+</script>
+</body>
+</html>
