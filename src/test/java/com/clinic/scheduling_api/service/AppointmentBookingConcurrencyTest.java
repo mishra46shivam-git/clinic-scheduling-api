@@ -1,12 +1,11 @@
 package com.clinic.scheduling_api.service;
 
-import com.clinic.scheduling_api.entity.Doctor;
-import com.clinic.scheduling_api.repository.DoctorRepository;
-import com.clinic.scheduling_api.dto.BookAppointmentRequest;
 import com.clinic.scheduling_api.entity.AppointmentSlot;
+import com.clinic.scheduling_api.entity.Doctor;
 import com.clinic.scheduling_api.entity.SlotStatus;
 import com.clinic.scheduling_api.repository.AppointmentRepository;
 import com.clinic.scheduling_api.repository.AppointmentSlotRepository;
+import com.clinic.scheduling_api.repository.DoctorRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,7 +74,9 @@ class AppointmentBookingConcurrencyTest {
                 try {
                     startLatch.await(); // wait until all 5 threads are ready
                     appointmentService.bookAppointment(
-                            new BookAppointmentRequest(slotId, patientId, "Concurrency load test")
+                            slotId,
+                            patientId,
+                            "Concurrency load test"
                     );
                     successfulBookings.incrementAndGet();
                 } catch (Exception e) {
